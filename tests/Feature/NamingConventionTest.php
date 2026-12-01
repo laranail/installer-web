@@ -60,6 +60,28 @@ function installerWebScope(string $directory = 'src'): NamingScope
 /**
  * Re-run the bare-route-name installation package-tools performs at boot.
  */
+/**
+ * Keep only the deprecations this package raised.
+ *
+ * `set_error_handler` sees every `E_USER_DEPRECATED` the request raises, this package's
+ * and its dependencies'. Counting the unfiltered array therefore asserts that no other
+ * package deprecated anything on the same code path, which is not what any of these tests
+ * is about - and it breaks on a dependency release with no commit here. Mounting a Livewire
+ * component went from one deprecation to two when `symfony/http-foundation` 8.1 deprecated
+ * setting `Illuminate\Http\Response::$headers` directly, which Laravel still does.
+ *
+ * @param array<int, string> $messages
+ *
+ * @return array<int, string>
+ */
+function installerWebOwnDeprecations(array $messages): array
+{
+    return array_values(array_filter(
+        $messages,
+        static fn (string $message): bool => str_contains($message, 'laranail/installer-web'),
+    ));
+}
+
 function installerWebInstallRouteFallback(): void
 {
     app()->getProvider(InstallerWebServiceProvider::class)->package->bootPackageDeprecatedRouteNames(
@@ -117,8 +139,8 @@ it('still resolves the deprecated bare route names, with a deprecation', functio
 
     expect($bare)->toBe(route('laranail-installer-web.show', ['step' => 'welcome']))
         ->and($productBare)->toBe(route('laranail-installer-web.product.show', ['product' => 'addon', 'step' => 'welcome']))
-        ->and($deprecations)->toHaveCount(2)
-        ->and($deprecations[0])->toContain('laranail-installer-web.show');
+        ->and(installerWebOwnDeprecations($deprecations))->toHaveCount(2)
+        ->and(installerWebOwnDeprecations($deprecations)[0])->toContain('laranail-installer-web.show');
 });
 
 it('leaves an unrelated missing route name missing', function (): void {
@@ -187,7 +209,7 @@ it('answers the scoped-route lookup from the public router, not the generator in
         $url->setRoutes($real);
     }
 
-    expect($deprecations)->toHaveCount(1);
+    expect(installerWebOwnDeprecations($deprecations))->toHaveCount(1);
 });
 
 it('registers its rate limiters under laranail-installer-web.*', function (): void {
@@ -229,8 +251,8 @@ it('keeps the deprecated bare limiters working, with a deprecation', function ()
 
     expect($bare->maxAttempts)->toBe($scoped->maxAttempts)
         ->and($bare->decaySeconds)->toBe($scoped->decaySeconds)
-        ->and($deprecations)->toHaveCount(1)
-        ->and($deprecations[0])->toContain(INSTALLER_WEB_SCOPE . '.gate');
+        ->and(installerWebOwnDeprecations($deprecations))->toHaveCount(1)
+        ->and(installerWebOwnDeprecations($deprecations)[0])->toContain(INSTALLER_WEB_SCOPE . '.gate');
 });
 
 it('registers its middleware aliases under laranail-installer-web', function (): void {
@@ -318,6 +340,6 @@ it('still mounts the deprecated bare Livewire name, with a deprecation', functio
         restore_error_handler();
     }
 
-    expect($deprecations)->toHaveCount(1)
-        ->and($deprecations[0])->toContain(INSTALLER_WEB_SCOPE . '.wizard-step');
+    expect(installerWebOwnDeprecations($deprecations))->toHaveCount(1)
+        ->and(installerWebOwnDeprecations($deprecations)[0])->toContain(INSTALLER_WEB_SCOPE . '.wizard-step');
 });
