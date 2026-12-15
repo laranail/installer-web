@@ -71,6 +71,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The README sent vulnerability reports to `opensource@simtabi.com`, the community inbox. It now names
+  `security@simtabi.com`, the dedicated disclosure address.
 - `docs/architecture.md` named the middleware aliases `installer.guard` and
   `installer.installed`, and both docs pages described a `throttle:60,1` the
   routes do not carry.
